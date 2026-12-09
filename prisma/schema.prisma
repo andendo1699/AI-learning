@@ -1,0 +1,267 @@
+// AI Engineering 180-Day Curriculum — data model
+// Content is fully relational; JSON fields are used only for simple string
+// lists (hints, requirements, rubric rows) where relational tables add no query value.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Structure
+// ---------------------------------------------------------------------------
+
+model Phase {
+  id          Int      @id @default(autoincrement())
+  number      Int      @unique // 1..6
+  title       String
+  description String
+  startDay    Int
+  endDay      Int
+
+  days        Day[]
+  checkpoints WeeklyCheckpoint[]
+  assessment  MonthlyAssessment?
+}
+
+model Day {
+  id             Int    @id @default(autoincrement())
+  dayNumber      Int    @unique // 1..180
+  phaseId        Int
+  phase          Phase  @relation(fields: [phaseId], references: [id])
+  week           Int // 1..26 (global week index)
+  topic          String
+  summary        String // one-line "what you learn today"
+  careerTracks   String // JSON string[]: which of the 3 tracks this day serves
+  estimatedHours Float  @default(8)
+  difficulty     String // beginner | intermediate | advanced | expert
+  prerequisites  String // JSON string[] of prose prerequisites
+  isRevisionDay  Boolean @default(false)
+
+  objectives     LearningObjective[]
+  theory         TheorySection[]
+  examples       CodeExample[]
+  resources      Resource[]
+  exercises      Exercise[]
+  questions      Question[]
+  deliverable    Deliverable?
+  checklist      CompletionCriterion[]
+  schedule       ScheduleBlock[]
+
+  // Dependencies between lessons
+  dependsOn      Dependency[] @relation("DayDependsOn")
+  requiredBy     Dependency[] @relation("DayRequiredBy")
+
+  // Learner state
+  status         LearningStatus?
+  notes          PersonalNote[]
+  revisions      RevisionHistory[]
+
+  @@index([phaseId])
+  @@index([week])
+}
+
+// ---------------------------------------------------------------------------
+// Daily content
+// ---------------------------------------------------------------------------
+
+model LearningObjective {
+  id         Int     @id @default(autoincrement())
+  dayId      Int
+  day        Day     @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order      Int
+  text       String
+  verifiable Boolean @default(true)
+
+  @@index([dayId])
+}
+
+model TheorySection {
+  id      Int    @id @default(autoincrement())
+  dayId   Int
+  day     Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order   Int
+  kind    String // concept | terminology | internals | architecture | applications | mistakes | tradeoffs
+  heading String
+  body    String
+
+  @@index([dayId])
+}
+
+model CodeExample {
+  id          Int    @id @default(autoincrement())
+  dayId       Int
+  day         Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order       Int
+  title       String
+  language    String @default("typescript")
+  code        String
+  explanation String
+
+  @@index([dayId])
+}
+
+model Resource {
+  id           Int    @id @default(autoincrement())
+  dayId        Int
+  day          Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order        Int
+  title        String
+  url          String
+  section      String // which part of the docs to read
+  readingOrder Int
+  type         String @default("official") // official | reference | tutorial | spec
+
+  @@index([dayId])
+}
+
+model Exercise {
+  id                 Int    @id @default(autoincrement())
+  dayId              Int
+  day                Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order              Int
+  title              String
+  problem            String
+  requirements       String // JSON string[]
+  expectedOutput     String
+  difficulty         String // easy | medium | hard | stretch
+  completionCriteria String // JSON string[]
+  hints              String // JSON string[]
+
+  @@index([dayId])
+}
+
+model Question {
+  id                Int    @id @default(autoincrement())
+  dayId             Int
+  day               Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order             Int
+  type              String // conceptual | technical | scenario
+  prompt            String
+  answerExplanation String // stored separately; UI hides until the learner reveals
+
+  @@index([dayId])
+}
+
+model Deliverable {
+  id          Int    @id @default(autoincrement())
+  dayId       Int    @unique
+  day         Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  type        String // code | api-endpoint | db-schema | documentation | feature | diagram | tests | milestone
+  title       String
+  description String
+}
+
+model CompletionCriterion {
+  id    Int    @id @default(autoincrement())
+  dayId Int
+  day   Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order Int
+  text  String // a measurable, checkable condition
+
+  @@index([dayId])
+}
+
+model ScheduleBlock {
+  id       Int    @id @default(autoincrement())
+  dayId    Int
+  day      Day    @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order    Int
+  minutes  Int
+  activity String // theory | docs | guided | independent | review
+  label    String
+
+  @@index([dayId])
+}
+
+// ---------------------------------------------------------------------------
+// Dependencies
+// ---------------------------------------------------------------------------
+
+model Dependency {
+  id            Int @id @default(autoincrement())
+  dayId         Int
+  day           Day @relation("DayDependsOn", fields: [dayId], references: [id], onDelete: Cascade)
+  dependsOnDay  Int
+  prerequisite  Day @relation("DayRequiredBy", fields: [dependsOnDay], references: [id], onDelete: Cascade)
+
+  @@unique([dayId, dependsOnDay])
+  @@index([dayId])
+}
+
+// ---------------------------------------------------------------------------
+// Weekly / Monthly
+// ---------------------------------------------------------------------------
+
+model WeeklyCheckpoint {
+  id                   Int    @id @default(autoincrement())
+  weekNumber           Int    @unique // 1..26
+  phaseId              Int
+  phase                Phase  @relation(fields: [phaseId], references: [id])
+  title                String
+  objectives           String // JSON string[]
+  reviewDays           String // JSON number[]
+  integrationAssignment String
+  quiz                 String // JSON {prompt,answer}[]  (>=15)
+  miniProject          String
+  evaluationCriteria   String // JSON string[]
+  commonMistakes       String // JSON string[]
+  nextWeekPrep         String
+
+  @@index([phaseId])
+}
+
+model MonthlyAssessment {
+  id                      Int    @id @default(autoincrement())
+  atDay                   Int    @unique // 30,60,90,120,150,180
+  phaseId                 Int    @unique
+  phase                   Phase  @relation(fields: [phaseId], references: [id])
+  title                   String
+  overview                String
+  technicalRequirements   String // JSON string[]
+  architectureRequirements String // JSON string[]
+  securityRequirements    String // JSON string[]
+  testingRequirements     String // JSON string[]
+  demoRequirements        String // JSON string[]
+  gradingRubric           String // JSON {criterion,weight,description}[]
+}
+
+// ---------------------------------------------------------------------------
+// Learner state
+// ---------------------------------------------------------------------------
+
+model LearningStatus {
+  id          Int      @id @default(autoincrement())
+  dayId       Int      @unique
+  day         Day      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  status      String   @default("not_started") // not_started | in_progress | completed
+  startedAt   DateTime?
+  completedAt DateTime?
+  checked     String   @default("[]") // JSON number[] of completed checklist criterion orders
+}
+
+model PersonalNote {
+  id        Int      @id @default(autoincrement())
+  dayId     Int
+  day       Day      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([dayId])
+}
+
+model RevisionHistory {
+  id         Int      @id @default(autoincrement())
+  dayId      Int
+  day        Day      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  changeType String // status | note | content
+  detail     String
+  createdAt  DateTime @default(now())
+
+  @@index([dayId])
+}

@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    image: ai-engineering-curriculum
+    container_name: ai-curriculum
+    restart: unless-stopped
+    ports:
+      # host:container — change the host port if 4000 is taken on your server.
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      # SQLite file on the persisted volume below.
+      DATABASE_URL: "file:/app/data/dev.db"
+      TZ: Asia/Bangkok
+    volumes:
+      # Persist the database (learning status/notes) across recreations.
+      - curriculum-data:/app/data
+
+volumes:
+  curriculum-data:

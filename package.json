@@ -1,0 +1,42 @@
+{
+  "name": "ai-engineering-curriculum",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 180-day professional AI Engineering curriculum (AI Apps, AI Agents, Shopify + AI) with a browsable app backed by SQLite/Prisma.",
+  "type": "module",
+  "scripts": {
+    "prisma:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:reset": "prisma db push --force-reset",
+    "seed": "tsx prisma/seed.ts",
+    "validate": "tsx src/scripts/validate.ts",
+    "build:db": "npm run db:reset && npm run seed && npm run validate",
+    "server": "tsx watch src/server/index.ts",
+    "client": "vite",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm:server\" \"npm:client\"",
+    "build:client": "vite build"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "prisma": "^5.22.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
+}
