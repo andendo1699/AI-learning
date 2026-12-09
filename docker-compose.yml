@@ -5,11 +5,11 @@ services:
     container_name: ai-curriculum
     restart: unless-stopped
     ports:
-      # host:container — change the host port if 4000 is taken on your server.
-      - "4000:4000"
+      # host:container — change the host port if 3005 is taken on your server.
+      - "3005:3005"
     environment:
       NODE_ENV: production
-      PORT: "4000"
+      PORT: "3005"
       # SQLite file on the persisted volume below.
       DATABASE_URL: "file:/app/data/dev.db"
       TZ: Asia/Bangkok

@@ -187,5 +187,5 @@ if (fs.existsSync(clientDir)) {
   console.log(`Serving client from ${clientDir}`);
 }
 
-const PORT = Number(process.env.PORT ?? 4000);
+const PORT = Number(process.env.PORT ?? 3005);
 app.listen(PORT, () => console.log(`API listening on http://localhost:${PORT}`));

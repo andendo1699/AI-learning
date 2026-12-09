@@ -177,7 +177,7 @@ app.post("/echo", (req, res) => {
   res.status(201).json({ youSent: req.body });
 });
 
-app.listen(4000, () => console.log("listening on :4000"));`, explanation: "express.json() parses the body; the handler returns JSON with an explicit status code." },
+app.listen(3005, () => console.log("listening on :3005"));`, explanation: "express.json() parses the body; the handler returns JSON with an explicit status code." },
     ],
     resources: [
       res("express", "Read the Application, Request, Response API sections."),

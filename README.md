@@ -44,10 +44,10 @@ npm run db:reset && npm run seed
 ## Running
 
 ```bash
-npm run dev           # runs the API (port 4000) and the Vite client (port 5173) together
+npm run dev           # runs the API (port 3005) and the Vite client (port 5173) together
 ```
 
-Then open http://localhost:5173. The client proxies `/api` to the server on port 4000.
+Then open http://localhost:5173. The client proxies `/api` to the server on port 3005.
 
 Run the server or client alone with `npm run server` / `npm run client`.
 
@@ -61,7 +61,7 @@ This checks every rule — 180 unique days, 30 per phase, 3–6 objectives, ≥1
 
 ## Deploying with Docker
 
-The app ships as a single container: the Express server serves both the API and the built React client on one port (default `4000`). The SQLite database is created and seeded automatically on first start and stored on a volume so it survives container recreation.
+The app ships as a single container: the Express server serves both the API and the built React client on one port (default `3005`). The SQLite database is created and seeded automatically on first start and stored on a volume so it survives container recreation.
 
 ### With docker compose (recommended)
 
@@ -69,7 +69,7 @@ The app ships as a single container: the Express server serves both the API and 
 docker compose up -d --build
 ```
 
-Then open `http://<server>:4000`. The compose file maps host `4000` → container `4000` and persists the database in the `curriculum-data` volume. Change the host port in [docker-compose.yml](docker-compose.yml) if `4000` is taken.
+Then open `http://<server>:3005`. The compose file maps host `3005` → container `3005` and persists the database in the `curriculum-data` volume. Change the host port in [docker-compose.yml](docker-compose.yml) if `3005` is taken.
 
 Logs / stop:
 
@@ -84,7 +84,7 @@ docker compose down -v       # also delete the data volume (wipes progress)
 ```bash
 docker build -t ai-engineering-curriculum .
 docker run -d --name ai-curriculum \
-  -p 4000:4000 \
+  -p 3005:3005 \
   -v curriculum-data:/app/data \
   ai-engineering-curriculum
 ```
@@ -93,7 +93,7 @@ docker run -d --name ai-curriculum \
 
 - **Multi-stage build** ([Dockerfile](Dockerfile)): a build stage runs `npm ci`, `prisma generate`, and `npm run build:client`; a slim `node:20-alpine` runtime stage serves the result.
 - **Entrypoint** ([docker-entrypoint.sh](docker-entrypoint.sh)): on first run (no DB on the volume) it runs `prisma db push` and seeds all 180 days; on later runs it only syncs the schema and keeps your data.
-- **Config**: `DATABASE_URL` points at `file:/app/data/dev.db` (on the volume) and `PORT` defaults to `4000` — override either via environment variables.
+- **Config**: `DATABASE_URL` points at `file:/app/data/dev.db` (on the volume) and `PORT` defaults to `3005` — override either via environment variables.
 
 ## API reference
 

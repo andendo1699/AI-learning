@@ -33,7 +33,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production \
     TZ=Asia/Bangkok \
-    PORT=4000 \
+    PORT=3005 \
     DATABASE_URL="file:/app/data/dev.db"
 
 RUN apk add --no-cache openssl
@@ -55,7 +55,7 @@ RUN mkdir -p /app/data \
     && chmod +x docker-entrypoint.sh \
     && chown -R node:node /app
 
-EXPOSE 4000
+EXPOSE 3005
 
 USER node
 
