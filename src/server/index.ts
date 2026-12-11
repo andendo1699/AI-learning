@@ -4,6 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { databaseUrl } from "../database-url.js";
+import {
+  parseLang,
+  localizeDay,
+  localizeOverviewDay,
+  localizePhase,
+  localizeWeek,
+  localizeAssessment,
+} from "../curriculum/i18n/merge.js";
 
 const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl() } } });
 const app = express();
@@ -15,7 +23,8 @@ const J = (s: string) => {
 };
 
 // --- Overview: phases with day summaries + progress ---------------------------
-app.get("/api/overview", async (_req, res) => {
+app.get("/api/overview", async (req, res) => {
+  const lang = parseLang(req.query.lang);
   const phases = await prisma.phase.findMany({ orderBy: { number: "asc" } });
   const days = await prisma.day.findMany({
     orderBy: { dayNumber: "asc" },
@@ -30,25 +39,31 @@ app.get("/api/overview", async (_req, res) => {
     {} as Record<string, number>
   );
   res.json({
-    phases,
+    phases: phases.map((p) => localizePhase(p, lang)),
     progress: { total: days.length, ...statusCounts },
-    days: days.map((d) => ({
-      day: d.dayNumber,
-      phase: d.phaseId,
-      week: d.week,
-      topic: d.topic,
-      summary: d.summary,
-      difficulty: d.difficulty,
-      isRevisionDay: d.isRevisionDay,
-      tracks: J(d.careerTracks),
-      status: d.status?.status ?? "not_started",
-    })),
+    days: days.map((d) =>
+      localizeOverviewDay(
+        {
+          day: d.dayNumber,
+          phase: d.phaseId,
+          week: d.week,
+          topic: d.topic,
+          summary: d.summary,
+          difficulty: d.difficulty,
+          isRevisionDay: d.isRevisionDay,
+          tracks: J(d.careerTracks),
+          status: d.status?.status ?? "not_started",
+        },
+        lang
+      )
+    ),
   });
 });
 
 // --- Full day -----------------------------------------------------------------
 app.get("/api/days/:n", async (req, res) => {
   const n = Number(req.params.n);
+  const lang = parseLang(req.query.lang);
   const day = await prisma.day.findUnique({
     where: { dayNumber: n },
     include: {
@@ -69,7 +84,7 @@ app.get("/api/days/:n", async (req, res) => {
   });
   if (!day) return res.status(404).json({ error: `Day ${n} not found` });
 
-  res.json({
+  res.json(localizeDay({
     day: day.dayNumber,
     topic: day.topic,
     summary: day.summary,
@@ -99,15 +114,16 @@ app.get("/api/days/:n", async (req, res) => {
       ? { ...day.status, checked: J(day.status.checked) }
       : { status: "not_started", checked: [] },
     notes: day.notes,
-  });
+  }, lang));
 });
 
 // --- Weekly checkpoint ---------------------------------------------------------
 app.get("/api/weeks/:w", async (req, res) => {
   const w = Number(req.params.w);
+  const lang = parseLang(req.query.lang);
   const c = await prisma.weeklyCheckpoint.findUnique({ where: { weekNumber: w } });
   if (!c) return res.status(404).json({ error: `Week ${w} checkpoint not found` });
-  res.json({
+  res.json(localizeWeek({
     week: c.weekNumber,
     title: c.title,
     objectives: J(c.objectives),
@@ -118,15 +134,16 @@ app.get("/api/weeks/:w", async (req, res) => {
     evaluationCriteria: J(c.evaluationCriteria),
     commonMistakes: J(c.commonMistakes),
     nextWeekPrep: c.nextWeekPrep,
-  });
+  }, lang));
 });
 
 // --- Monthly assessment --------------------------------------------------------
 app.get("/api/assessments/:atDay", async (req, res) => {
   const atDay = Number(req.params.atDay);
+  const lang = parseLang(req.query.lang);
   const a = await prisma.monthlyAssessment.findUnique({ where: { atDay } });
   if (!a) return res.status(404).json({ error: `Assessment at day ${atDay} not found` });
-  res.json({
+  res.json(localizeAssessment({
     atDay: a.atDay,
     title: a.title,
     overview: a.overview,
@@ -136,7 +153,7 @@ app.get("/api/assessments/:atDay", async (req, res) => {
     testingRequirements: J(a.testingRequirements),
     demoRequirements: J(a.demoRequirements),
     gradingRubric: J(a.gradingRubric),
-  });
+  }, lang));
 });
 
 // --- Learner state: update status + checklist ---------------------------------
